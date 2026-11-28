@@ -35,68 +35,51 @@ namespace PomodoroTray
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size(444, 447);
+            ClientSize = new Size(444, 490);
             Font = new Font("Segoe UI", 9F);
+
+            // Interval lengths, with a button that puts them back to the defaults
+            var timerGroup = new GroupBox
+            {
+                Text = "Timer",
+                Location = new Point(12, 12),
+                Size = new Size(420, 156)
+            };
 
             var layout = new TableLayoutPanel
             {
                 ColumnCount = 2,
                 RowCount = 4,
-                Location = new Point(12, 12),
-                Size = new Size(316, 130),
-                AutoSize = true
+                Location = new Point(6, 20),
+                Size = new Size(290, 128)
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
 
             _workUpDown = AddRow(layout, "Work (minutes):", current.WorkMinutes, 1, 180);
             _shortBreakUpDown = AddRow(layout, "Short break (minutes):", current.ShortBreakMinutes, 1, 60);
             _longBreakUpDown = AddRow(layout, "Long break (minutes):", current.LongBreakMinutes, 1, 90);
             _sessionsUpDown = AddRow(layout, "Sessions before long break:", current.SessionsBeforeLongBreak, 1, 12);
+            timerGroup.Controls.Add(layout);
 
-            Controls.Add(layout);
-
-            _autoStartCheck = new CheckBox
+            var resetButton = new Button
             {
-                Text = "Automatically start the next interval",
-                Checked = current.AutoStartNext,
-                AutoSize = true,
-                Location = new Point(12, 165)
+                Text = "Reset to defaults",
+                Location = new Point(298, 121),
+                Size = new Size(112, 25)
             };
-            Controls.Add(_autoStartCheck);
-
-            _notificationCheck = new CheckBox
-            {
-                Text = "Show a notification when an interval ends",
-                Checked = current.ShowNotification,
-                AutoSize = true,
-                Location = new Point(12, 192)
-            };
-            Controls.Add(_notificationCheck);
-
-            _launchAtStartupCheck = new CheckBox
-            {
-                Text = "Start automatically when Windows starts",
-                Checked = AutoStartManager.IsEnabled(),
-                AutoSize = true,
-                Location = new Point(12, 219)
-            };
-            Controls.Add(_launchAtStartupCheck);
-
-            // Directly above the sounds group it switches on and off.
-            _soundCheck = new CheckBox
-            {
-                Text = "Play a sound when an interval ends",
-                Checked = current.PlaySound,
-                AutoSize = true,
-                Location = new Point(12, 246)
-            };
-            Controls.Add(_soundCheck);
+            resetButton.Click += OnResetTimer;
+            var defaults = new PomodoroSettings();
+            _toolTip.SetToolTip(resetButton,
+                $"Work {defaults.WorkMinutes}, short break {defaults.ShortBreakMinutes}, " +
+                $"long break {defaults.LongBreakMinutes}, {defaults.SessionsBeforeLongBreak} sessions");
+            timerGroup.Controls.Add(resetButton);
+            Controls.Add(timerGroup);
 
             _soundsGroup = new GroupBox
             {
                 Text = "Transition sounds (.wav)",
-                Location = new Point(12, 273),
+                Location = new Point(12, 176),
                 Size = new Size(420, 124)
             };
             _shortBreakSound = new SoundPicker(_soundsGroup, _toolTip, "Work → short break:", current.ShortBreakStartSound, 24);
@@ -104,14 +87,52 @@ namespace PomodoroTray
             _workSound = new SoundPicker(_soundsGroup, _toolTip, "Break → work:", current.WorkStartSound, 88);
             Controls.Add(_soundsGroup);
 
+            _soundCheck = new CheckBox
+            {
+                Text = "Play a sound when an interval ends",
+                Checked = current.PlaySound,
+                AutoSize = true,
+                Location = new Point(14, 312)
+            };
+            Controls.Add(_soundCheck);
+
+            // The sounds group above only matters while sounds are switched on.
             _soundsGroup.Enabled = _soundCheck.Checked;
             _soundCheck.CheckedChanged += (_, _) => _soundsGroup.Enabled = _soundCheck.Checked;
+
+            _notificationCheck = new CheckBox
+            {
+                Text = "Show a notification when an interval ends",
+                Checked = current.ShowNotification,
+                AutoSize = true,
+                Location = new Point(14, 339)
+            };
+            Controls.Add(_notificationCheck);
+
+            _autoStartCheck = new CheckBox
+            {
+                Text = "Automatically start the next interval",
+                Checked = current.AutoStartNext,
+                AutoSize = true,
+                Location = new Point(14, 366)
+            };
+            Controls.Add(_autoStartCheck);
+
+            // A blank line separates the app's own behavior from the Windows startup option.
+            _launchAtStartupCheck = new CheckBox
+            {
+                Text = "Start automatically when Windows starts",
+                Checked = AutoStartManager.IsEnabled(),
+                AutoSize = true,
+                Location = new Point(14, 420)
+            };
+            Controls.Add(_launchAtStartupCheck);
 
             var okButton = new Button
             {
                 Text = "OK",
                 DialogResult = DialogResult.OK,
-                Location = new Point(264, 412),
+                Location = new Point(264, 455),
                 Width = 80
             };
             okButton.Click += OnOk;
@@ -121,7 +142,7 @@ namespace PomodoroTray
             {
                 Text = "Cancel",
                 DialogResult = DialogResult.Cancel,
-                Location = new Point(352, 412),
+                Location = new Point(352, 455),
                 Width = 80
             };
             Controls.Add(cancelButton);
@@ -153,6 +174,16 @@ namespace PomodoroTray
             layout.Controls.Add(lbl);
             layout.Controls.Add(upDown);
             return upDown;
+        }
+
+        private void OnResetTimer(object? sender, EventArgs e)
+        {
+            // The defaults live in PomodoroSettings, so a fresh instance holds them.
+            var defaults = new PomodoroSettings();
+            _workUpDown.Value = defaults.WorkMinutes;
+            _shortBreakUpDown.Value = defaults.ShortBreakMinutes;
+            _longBreakUpDown.Value = defaults.LongBreakMinutes;
+            _sessionsUpDown.Value = defaults.SessionsBeforeLongBreak;
         }
 
         private void OnOk(object? sender, EventArgs e)

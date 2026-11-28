@@ -53,11 +53,13 @@ Right-click the icon and choose **Settings...**.
 | Short break | 5 minutes | 1 to 60 minutes |
 | Long break | 15 minutes | 1 to 90 minutes |
 | Work sessions before a long break | 4 | 1 to 12 |
-| Automatically start the next interval | On | |
-| Show a notification when an interval ends | Off | |
-| Start automatically when Windows starts | Off | |
-| Play a sound when an interval ends | On | |
 | Transition sounds: work → short break, work → long break, break → work | Windows default sound | The Windows default, a sound that comes with the app, or any `.wav` file |
+| Play a sound when an interval ends | On | |
+| Show a notification when an interval ends | Off | |
+| Automatically start the next interval | On | |
+| Start automatically when Windows starts | Off | |
+
+**Reset to defaults** puts the four timer values back to the defaults above. It doesn't change the other settings.
 
 To pick a sound, open the dropdown next to a transition. It lists the Windows default sound and the sounds that come with the app: chimes, and spoken announcements in a man's and a woman's voice (generated with [TTSMaker](https://ttsmaker.com); see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). To use a sound of your own, click **...** and choose a `.wav` file; the file picker opens in the folder you last picked from. **▶** plays the selected sound. If a chosen file is moved or can't be played, the default sound plays instead.
 
