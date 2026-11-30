@@ -20,7 +20,7 @@ namespace PomodoroTray
         private static extern bool DestroyIcon(IntPtr handle);
 
         // Public GitHub repo whose releases BuildRelease.ps1 uploads to
-        private const string RepoUrl = "https://github.com/kreaton/PomodoroTray";
+        internal const string RepoUrl = "https://github.com/kreaton/PomodoroTray";
 
         private readonly UpdateManager _updateManager = new(new GithubSource(RepoUrl, accessToken: null, prerelease: false));
         private readonly NotifyIcon _trayIcon;
