@@ -19,7 +19,7 @@ namespace PomodoroTray
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size(320, 225);
+            ClientSize = new Size(320, 236);
             Font = new Font("Segoe UI", 9F);
 
             var appIcon = LoadAppIcon();
@@ -46,13 +46,17 @@ namespace PomodoroTray
             };
             Controls.Add(titleLabel);
 
-            var versionLabel = new Label
+            // "(c) Per Hejndorf" links to the author's GitHub profile.
+            string versionLine = $"Version {versionText}, (c) Per Hejndorf";
+            var versionLabel = new LinkLabel
             {
-                Text = $"Version {versionText}, (c) Per Hejndorf",
+                Text = versionLine,
                 ForeColor = Color.DimGray,
                 AutoSize = true,
-                Location = new Point(78, 45)
+                Location = new Point(78, 45),
+                LinkArea = new LinkArea(versionLine.IndexOf("(c)"), "(c) Per Hejndorf".Length)
             };
+            versionLabel.LinkClicked += (_, _) => OpenUrl(AuthorUrl);
             Controls.Add(versionLabel);
 
             var descLabel = new Label
@@ -71,13 +75,42 @@ namespace PomodoroTray
             {
                 Text = "OK",
                 DialogResult = DialogResult.OK,
-                Location = new Point(220, 190),
+                Location = new Point(220, 194),
                 Width = 80
             };
             Controls.Add(okButton);
 
+            // Buy Me a Coffee's own button, at the height their embed code uses for the small one.
+            var coffeeBox = new PictureBox
+            {
+                Image = LoadEmbeddedImage("bmc-button.png"),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Size = new Size(128, 36),
+                Location = new Point(20, 186),
+                Cursor = Cursors.Hand,
+                AccessibleName = "Buy me a coffee"
+            };
+            new ToolTip().SetToolTip(coffeeBox, "buymeacoffee.com/phejndorf");
+            coffeeBox.Click += (_, _) => OpenUrl(BuyMeACoffeeUrl);
+            Controls.Add(coffeeBox);
+
             AcceptButton = okButton;
             CancelButton = okButton;
+        }
+
+        private const string AuthorUrl = "https://github.com/kreaton";
+        private const string BuyMeACoffeeUrl = "https://www.buymeacoffee.com/phejndorf";
+
+        private static void OpenUrl(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // No browser registered; nothing more to do.
+            }
         }
 
         private static Icon LoadAppIcon()
