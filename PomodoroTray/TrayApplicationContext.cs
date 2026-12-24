@@ -3,8 +3,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using Velopack;
-using Velopack.Sources;
 
 namespace PomodoroTray
 {
@@ -22,7 +20,6 @@ namespace PomodoroTray
         // Public GitHub repo whose releases BuildRelease.ps1 uploads to
         internal const string RepoUrl = "https://github.com/kreaton/PomodoroTray";
 
-        private readonly UpdateManager _updateManager = new(new GithubSource(RepoUrl, accessToken: null, prerelease: false));
         private readonly NotifyIcon _trayIcon;
         private readonly System.Windows.Forms.Timer _timer;
         private readonly ToolStripMenuItem _statusItem;
@@ -33,6 +30,7 @@ namespace PomodoroTray
         private int _remainingSeconds;
         private int _completedWorkSessions;
         private bool _isRunning;
+        private bool _exiting;
 
         public TrayApplicationContext()
         {
@@ -223,7 +221,7 @@ namespace PomodoroTray
 
         private async void OnCheckForUpdates(object? sender, EventArgs e)
         {
-            if (!_updateManager.IsInstalled)
+            if (!Updater.IsAvailable)
             {
                 MessageBox.Show("Updates are only available in the installed app.", "Update Check", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -231,28 +229,33 @@ namespace PomodoroTray
 
             try
             {
-                var newVersion = await _updateManager.CheckForUpdatesAsync();
-                if (newVersion == null)
+                if (await Updater.DownloadLatestAsync() is not { } update)
                 {
                     MessageBox.Show("No updates available.", "Update Check", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
+                if (Updater.IsAnotherCopyRunning())
+                {
+                    MessageBox.Show(
+                        $"Version {update.Version} is ready. It installs when you close all open copies of the app.",
+                        "Update Available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
                 var confirm = MessageBox.Show(
-                    $"A new version ({newVersion.TargetFullRelease.Version}) is available. Do you want to download and install it now?",
+                    $"Version {update.Version} is ready. Do you want to restart the app and install it now?\n\nIf you choose No, it installs when you close the app.",
                     "Update Available", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (confirm != DialogResult.Yes)
+                // Exit in the tray menu aborts an open question, which Windows Forms reports as Yes
+                if (confirm != DialogResult.Yes || _exiting)
                     return;
 
-                await _updateManager.DownloadUpdatesAsync(newVersion);
-
-                // The restart ends the process without going through OnExit, so hide the icon here
-                _trayIcon.Visible = false;
-                _updateManager.ApplyUpdatesAndRestart(newVersion);
+                // Installs once the app has closed the normal way
+                Updater.RestartAfterInstall();
+                OnExit(sender, e);
             }
             catch (Exception ex)
             {
-                _trayIcon.Visible = true;
                 MessageBox.Show($"Update failed: {ex.Message}", "Update Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -261,6 +264,7 @@ namespace PomodoroTray
 
         private void OnExit(object? sender, EventArgs e)
         {
+            _exiting = true;
             _timer.Stop();
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
