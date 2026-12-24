@@ -22,6 +22,7 @@ namespace PomodoroTray
 
         private readonly NotifyIcon _trayIcon;
         private readonly System.Windows.Forms.Timer _timer;
+        private readonly System.Windows.Forms.Timer _updateTimer;
         private readonly ToolStripMenuItem _statusItem;
         private readonly ToolStripMenuItem _startPauseItem;
 
@@ -65,6 +66,11 @@ namespace PomodoroTray
 
             _timer = new System.Windows.Forms.Timer { Interval = 1000 };
             _timer.Tick += OnTick;
+
+            // The app can run for weeks, so it also looks for a new version while it runs. That one is then ready when the app or Windows closes.
+            _updateTimer = new System.Windows.Forms.Timer { Interval = (int)Updater.CheckInterval.TotalMilliseconds };
+            _updateTimer.Tick += (_, _) => _ = Updater.DownloadLatestAsync();
+            _updateTimer.Start();
 
             UpdateDisplay();
         }
