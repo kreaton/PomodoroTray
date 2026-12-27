@@ -30,13 +30,15 @@ namespace PomodoroTray
             "PomodoroTray",
             "settings.json");
 
-        public static PomodoroSettings Load()
+        public static PomodoroSettings Load() => Load(FilePath);
+
+        internal static PomodoroSettings Load(string path)
         {
             try
             {
-                if (File.Exists(FilePath))
+                if (File.Exists(path))
                 {
-                    var json = File.ReadAllText(FilePath);
+                    var json = File.ReadAllText(path);
                     var loaded = JsonSerializer.Deserialize<PomodoroSettings>(json);
                     if (loaded != null)
                     {
@@ -52,18 +54,20 @@ namespace PomodoroTray
             return new PomodoroSettings();
         }
 
-        public void Save()
+        public void Save() => Save(FilePath);
+
+        internal void Save(string path)
         {
             try
             {
-                var dir = Path.GetDirectoryName(FilePath);
+                var dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir))
                 {
                     Directory.CreateDirectory(dir);
                 }
 
                 var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(FilePath, json);
+                File.WriteAllText(path, json);
             }
             catch
             {

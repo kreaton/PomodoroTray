@@ -139,29 +139,14 @@ namespace PomodoroTray
             _timer.Stop();
             _isRunning = false;
 
-            string message;
-            if (_phase == PomodoroPhases.Work)
+            _phase = PomodoroCycle.Next(_phase, ref _completedWorkSessions, _settings);
+            _remainingSeconds = PomodoroCycle.Minutes(_phase, _settings) * 60;
+            string message = _phase switch
             {
-                _completedWorkSessions++;
-                if (_completedWorkSessions % Math.Max(1, _settings.SessionsBeforeLongBreak) == 0)
-                {
-                    _phase = PomodoroPhases.LongBreak;
-                    _remainingSeconds = _settings.LongBreakMinutes * 60;
-                    message = "Nice work! Time for a long break.";
-                }
-                else
-                {
-                    _phase = PomodoroPhases.ShortBreak;
-                    _remainingSeconds = _settings.ShortBreakMinutes * 60;
-                    message = "Time for a short break.";
-                }
-            }
-            else
-            {
-                _phase = PomodoroPhases.Work;
-                _remainingSeconds = _settings.WorkMinutes * 60;
-                message = "Break's over — back to work.";
-            }
+                PomodoroPhases.LongBreak => "Nice work! Time for a long break.",
+                PomodoroPhases.ShortBreak => "Time for a short break.",
+                _ => "Break's over — back to work."
+            };
 
             if (_settings.PlaySound)
             {
@@ -189,14 +174,6 @@ namespace PomodoroTray
             }
         }
 
-        private int GetPhaseDuration(PomodoroPhases phase) => phase switch
-        {
-            PomodoroPhases.Work => _settings.WorkMinutes,
-            PomodoroPhases.ShortBreak => _settings.ShortBreakMinutes,
-            PomodoroPhases.LongBreak => _settings.LongBreakMinutes,
-            _ => _settings.WorkMinutes
-        };
-
         // ---------- Settings ----------
 
         private void OnSettings(object? sender, EventArgs e)
@@ -211,7 +188,7 @@ namespace PomodoroTray
                 // current phase immediately; otherwise let the running countdown finish.
                 if (!_isRunning)
                 {
-                    _remainingSeconds = GetPhaseDuration(_phase) * 60;
+                    _remainingSeconds = PomodoroCycle.Minutes(_phase, _settings) * 60;
                     UpdateDisplay();
                 }
             }
@@ -315,6 +292,14 @@ namespace PomodoroTray
             }
         }
 
+        internal static string IconLabel(int remainingSeconds)
+        {
+            string label = remainingSeconds >= 60
+                ? ((int)Math.Ceiling(remainingSeconds / 60.0)).ToString()
+                : remainingSeconds.ToString();
+            return label.Length > 2 ? label[..2] : label;
+        }
+
         /// <summary>
         /// Renders a small colored circle with the remaining time as text and
         /// converts it into a Win32 icon for the notify icon. Minutes are shown
@@ -330,10 +315,7 @@ namespace PomodoroTray
                 _ => Color.Gray
             };
 
-            string label = remainingSeconds >= 60
-                ? ((int)Math.Ceiling(remainingSeconds / 60.0)).ToString()
-                : remainingSeconds.ToString();
-            if (label.Length > 2) label = label[..2];
+            string label = IconLabel(remainingSeconds);
 
             using var bmp = new Bitmap(32, 32);
             using (var g = Graphics.FromImage(bmp))

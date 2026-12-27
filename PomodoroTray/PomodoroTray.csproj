@@ -13,6 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PomodoroTray.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="pomodoro_clock_icon.ico" />
     <EmbeddedResource Include="Assets\bmc-button.png" />
     <EmbeddedResource Include="preview_master.png" />
