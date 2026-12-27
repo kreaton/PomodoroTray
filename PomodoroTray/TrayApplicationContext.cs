@@ -292,20 +292,16 @@ namespace PomodoroTray
             }
         }
 
-        internal static string IconLabel(int remainingSeconds)
-        {
-            string label = remainingSeconds >= 60
-                ? ((int)Math.Ceiling(remainingSeconds / 60.0)).ToString()
-                : remainingSeconds.ToString();
-            return label.Length > 2 ? label[..2] : label;
-        }
+        internal static string IconLabel(int remainingSeconds) => remainingSeconds >= 60
+            ? ((int)Math.Ceiling(remainingSeconds / 60.0)).ToString()
+            : remainingSeconds.ToString();
 
         /// <summary>
         /// Renders a small colored circle with the remaining time as text and
         /// converts it into a Win32 icon for the notify icon. Minutes are shown
         /// once a minute or more remains; seconds are shown in the final minute.
         /// </summary>
-        private static Icon DrawIcon(int remainingSeconds, PomodoroPhases phase)
+        internal static Icon DrawIcon(int remainingSeconds, PomodoroPhases phase)
         {
             Color bg = phase switch
             {
@@ -327,8 +323,8 @@ namespace PomodoroTray
                 using var bgBrush = new SolidBrush(bg);
                 g.FillEllipse(bgBrush, 0, 0, 31, 31);
 
-                //float fontSize = label.Length > 1 ? 13f : 16f;
-                float fontSize = label.Length > 1 ? 18f : 16f;
+                // Three digits (100 minutes or more) must be smaller to stay inside the circle
+                float fontSize = label.Length switch { 1 => 16f, 2 => 18f, _ => 15f };
                 using var font = new Font("Segoe UI", fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
                 var textSize = g.MeasureString(label, font);
                 var point = new PointF((32 - textSize.Width) / 2f, (32 - textSize.Height) / 2f);
